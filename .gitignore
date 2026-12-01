@@ -1,6 +1,7 @@
 # Fichiers sensibles — NE JAMAIS pousser
 config/config.php
-*.sql
+
+# SQL de patch uniquement (pas le schema principal)
 patch_*.sql
 
 # Uploads utilisateurs
