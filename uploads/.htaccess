@@ -1,0 +1,12 @@
+﻿Options -Indexes
+
+# Interdire l'exécution de scripts PHP dans uploads
+<FilesMatch "\.(php|php3|php4|php5|php7|phtml|pl|py|cgi|sh)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Autoriser uniquement les images
+<FilesMatch "\.(jpg|jpeg|png|webp|gif|ico|svg)$">
+    Allow from all
+</FilesMatch>

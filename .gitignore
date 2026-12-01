@@ -1,0 +1,26 @@
+# Fichiers sensibles — NE JAMAIS pousser
+config/config.php
+*.sql
+patch_*.sql
+
+# Uploads utilisateurs
+uploads/products/
+uploads/categories/
+uploads/reviews/
+
+# Fichiers temporaires / outils
+fix_db.php
+generate_placeholders.php
+*.log
+*.bak
+*.tmp
+
+# Système
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+*.swp

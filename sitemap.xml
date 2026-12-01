@@ -1,0 +1,85 @@
+<?php
+header('Content-Type: application/xml; charset=utf-8');
+header('X-Robots-Tag: noindex');
+
+define('BASE_PATH', __DIR__);
+require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/includes/functions.php';
+
+$db = Database::getInstance();
+$products   = $db->fetchAll('SELECT slug, updated_at, main_image, name FROM products WHERE is_active = 1');
+$categories = $db->fetchAll('SELECT slug, name FROM categories WHERE is_active = 1');
+
+$today = date('Y-m-d');
+
+echo '<?xml version="1.0" encoding="UTF-8"?>';
+?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+
+    <!-- Pages statiques -->
+    <url>
+        <loc><?= BASE_URL ?>/</loc>
+        <lastmod><?= $today ?></lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>1.0</priority>
+    </url>
+    <url>
+        <loc><?= BASE_URL ?>/shop</loc>
+        <lastmod><?= $today ?></lastmod>
+        <changefreq>daily</changefreq>
+        <priority>0.9</priority>
+    </url>
+    <url>
+        <loc><?= BASE_URL ?>/quote</loc>
+        <lastmod><?= $today ?></lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc><?= BASE_URL ?>/about</loc>
+        <lastmod><?= $today ?></lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc><?= BASE_URL ?>/faq</loc>
+        <lastmod><?= $today ?></lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc><?= BASE_URL ?>/contact</loc>
+        <lastmod><?= $today ?></lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+
+    <!-- Catégories -->
+    <?php foreach ($categories as $cat): ?>
+    <url>
+        <loc><?= BASE_URL ?>/category/<?= e($cat['slug']) ?></loc>
+        <lastmod><?= $today ?></lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <?php endforeach; ?>
+
+    <!-- Produits avec image -->
+    <?php foreach ($products as $p): ?>
+    <url>
+        <loc><?= BASE_URL ?>/product/<?= e($p['slug']) ?></loc>
+        <lastmod><?= date('Y-m-d', strtotime($p['updated_at'])) ?></lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.7</priority>
+        <?php if (!empty($p['main_image'])): ?>
+        <image:image>
+            <image:loc><?= UPLOAD_URL ?>products/<?= e($p['main_image']) ?></image:loc>
+            <image:title><?= e($p['name']) ?></image:title>
+        </image:image>
+        <?php endif; ?>
+    </url>
+    <?php endforeach; ?>
+
+</urlset>

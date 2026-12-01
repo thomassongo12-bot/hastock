@@ -1,0 +1,29 @@
+User-agent: *
+Allow: /
+Allow: /shop
+Allow: /product/
+Allow: /category/
+Allow: /about
+Allow: /faq
+Allow: /contact
+Allow: /quote
+Allow: /assets/
+
+Disallow: /admin/
+Disallow: /config/
+Disallow: /includes/
+Disallow: /models/
+Disallow: /controllers/
+Disallow: /uploads/
+Disallow: /fix_db.php
+Disallow: /generate_placeholders.php
+Disallow: /patch_*.sql
+Disallow: /*?*page=
+Disallow: /cart
+Disallow: /checkout
+Disallow: /order-success
+
+# Crawl-delay pour éviter la surcharge
+Crawl-delay: 1
+
+Sitemap: https://www.ha-stock.com/sitemap.xml
