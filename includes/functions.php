@@ -54,7 +54,12 @@ function generateSlug(string $text): string
  */
 function formatPrice(float $price, string $symbol = null): string
 {
-    $symbol = $symbol ?? CURRENCY_SYMBOL;
+    // Utilise le symbole passé en argument, ou la constante, ou € en fallback unicode
+    if ($symbol === null) {
+        $sym = defined('CURRENCY_SYMBOL') ? CURRENCY_SYMBOL : '';
+        // Si la constante est corrompue (valeur numérique = encodage raté), forcer €
+        $symbol = (is_numeric($sym) || strlen($sym) === 0) ? "\u{20AC}" : $sym;
+    }
     return number_format($price, 2, ',', ' ') . ' ' . $symbol;
 }
 
