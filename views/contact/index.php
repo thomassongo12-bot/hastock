@@ -121,7 +121,19 @@ require BASE_PATH . '/views/partials/navbar.php';
             <div class="contact-card">
                 <div class="contact-icon"><i class="fab fa-whatsapp"></i></div>
                 <h3>WhatsApp</h3>
-                <a href="https://wa.me/33600000000" target="_blank">Discuter sur WhatsApp</a>
+                <?php
+                // Nettoyer le numéro pour wa.me : garder uniquement les chiffres
+                $waNumber = preg_replace('/[^0-9]/', '', SITE_PHONE);
+                // Si commence par 0, remplacer par l'indicatif 33 (France)
+                if (strlen($waNumber) > 0 && $waNumber[0] === '0') {
+                    $waNumber = '33' . substr($waNumber, 1);
+                }
+                ?>
+                <?php if ($waNumber && strlen($waNumber) >= 8): ?>
+                <a href="https://wa.me/<?= $waNumber ?>" target="_blank" rel="noopener">Discuter sur WhatsApp</a>
+                <?php else: ?>
+                <span style="color:var(--text-muted);font-size:0.875rem">Numéro non configuré</span>
+                <?php endif; ?>
             </div>
         </aside>
     </div>

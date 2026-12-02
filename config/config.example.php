@@ -18,8 +18,8 @@ define('SITE_NAME_DEFAULT', 'HA Stock & Destock');
 define('SITE_TAGLINE',      'Vente en gros et déstockage professionnel');
 define('SITE_EMAIL_DEFAULT','contact@ha-stock.com');
 define('SITE_PHONE_DEFAULT','+33 X XX XX XX XX');
-define('CURRENCY_SYMBOL', '€');
-define('CURRENCY_CODE', 'EUR');
+if (!defined('CURRENCY_SYMBOL')) define('CURRENCY_SYMBOL', '€');
+if (!defined('CURRENCY_CODE'))   define('CURRENCY_CODE', 'EUR');
 
 // URL de base — mettre votre domaine Hostinger
 if (!defined('BASE_URL')) {
