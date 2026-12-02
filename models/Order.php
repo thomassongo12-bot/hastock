@@ -196,6 +196,9 @@ class Order
 
             $this->db->commit();
 
+            // ---- Emails de notification ----
+            $this->sendOrderEmails($orderId, $orderNumber, $orderData, $cartItems);
+
             return [
                 'success'      => true,
                 'order_id'     => $orderId,
@@ -234,6 +237,119 @@ class Order
             [$status, $id]
         );
         return $stmt->rowCount() > 0;
+    }
+
+    /**
+     * Envoie les emails de notification pour une nouvelle commande
+     */
+    private function sendOrderEmails(int $orderId, string $orderNumber, array $data, array $items): void
+    {
+        $clientName  = $data['first_name'] . ' ' . $data['last_name'];
+        $clientEmail = $data['email'];
+        $total       = formatPrice((float)$data['total']);
+        $date        = date('d/m/Y à H:i');
+
+        // Tableau des articles
+        $itemsHtml = '';
+        foreach ($items as $item) {
+            $itemsHtml .= '
+            <tr>
+                <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0">' . htmlspecialchars($item['name']) . '</td>
+                <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;text-align:center">' . (int)$item['quantity'] . '</td>
+                <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;text-align:right">' . formatPrice((float)$item['total_price']) . '</td>
+            </tr>';
+        }
+
+        // ---- Email à l'ADMIN ----
+        $adminSubject = "[HA Stock] Nouvelle commande {$orderNumber} — {$clientName}";
+        $adminBody = '
+        <div style="font-family:Inter,sans-serif;max-width:600px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">
+            <div style="background:#1a6b3a;padding:20px 30px">
+                <h1 style="color:#fff;margin:0;font-size:1.3rem">🛒 Nouvelle commande reçue</h1>
+            </div>
+            <div style="padding:30px">
+                <table style="width:100%;margin-bottom:20px">
+                    <tr><td style="color:#64748b;padding:4px 0">N° Commande</td><td style="font-weight:700">' . $orderNumber . '</td></tr>
+                    <tr><td style="color:#64748b;padding:4px 0">Date</td><td>' . $date . '</td></tr>
+                    <tr><td style="color:#64748b;padding:4px 0">Client</td><td>' . htmlspecialchars($clientName) . '</td></tr>
+                    <tr><td style="color:#64748b;padding:4px 0">Email</td><td><a href="mailto:' . $clientEmail . '">' . $clientEmail . '</a></td></tr>
+                    <tr><td style="color:#64748b;padding:4px 0">Téléphone</td><td>' . htmlspecialchars($data['phone'] ?? 'Non renseigné') . '</td></tr>
+                    <tr><td style="color:#64748b;padding:4px 0">Entreprise</td><td>' . htmlspecialchars($data['company'] ?? '-') . '</td></tr>
+                    <tr><td style="color:#64748b;padding:4px 0">Pays / Ville</td><td>' . htmlspecialchars(($data['country'] ?? '') . ' / ' . ($data['city'] ?? '')) . '</td></tr>
+                    <tr><td style="color:#64748b;padding:4px 0">Adresse</td><td>' . htmlspecialchars($data['address'] ?? '') . '</td></tr>
+                </table>
+
+                <h3 style="color:#1a6b3a;margin:20px 0 10px">Articles commandés</h3>
+                <table style="width:100%;border-collapse:collapse;font-size:0.9rem">
+                    <thead>
+                        <tr style="background:#f8fafc">
+                            <th style="padding:8px 12px;text-align:left;border-bottom:2px solid #e2e8f0">Produit</th>
+                            <th style="padding:8px 12px;text-align:center;border-bottom:2px solid #e2e8f0">Qté</th>
+                            <th style="padding:8px 12px;text-align:right;border-bottom:2px solid #e2e8f0">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>' . $itemsHtml . '</tbody>
+                    <tfoot>
+                        <tr style="background:#f0fdf4">
+                            <td colspan="2" style="padding:10px 12px;font-weight:700">TOTAL</td>
+                            <td style="padding:10px 12px;font-weight:700;text-align:right;color:#1a6b3a">' . $total . '</td>
+                        </tr>
+                    </tfoot>
+                </table>
+
+                ' . (!empty($data['notes']) ? '<p style="margin-top:16px;padding:12px;background:#fef3c7;border-radius:6px"><strong>Note client :</strong> ' . htmlspecialchars($data['notes']) . '</p>' : '') . '
+
+                <div style="margin-top:24px;text-align:center">
+                    <a href="' . BASE_URL . '/admin/orders.php" style="background:#1a6b3a;color:#fff;padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:600">
+                        Voir dans l\'admin
+                    </a>
+                </div>
+            </div>
+        </div>';
+
+        sendEmail(SITE_EMAIL, $adminSubject, $adminBody);
+
+        // ---- Email de confirmation au CLIENT ----
+        $clientSubject = "Confirmation de votre commande {$orderNumber} — HA Stock & Destock";
+        $clientBody = '
+        <div style="font-family:Inter,sans-serif;max-width:600px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">
+            <div style="background:#1a6b3a;padding:20px 30px">
+                <h1 style="color:#fff;margin:0;font-size:1.3rem">✅ Commande confirmée</h1>
+            </div>
+            <div style="padding:30px">
+                <p>Bonjour <strong>' . htmlspecialchars($clientName) . '</strong>,</p>
+                <p>Nous avons bien reçu votre commande <strong>' . $orderNumber . '</strong>. Notre équipe la traitera dans les meilleurs délais.</p>
+
+                <table style="width:100%;border-collapse:collapse;font-size:0.9rem;margin:20px 0">
+                    <thead>
+                        <tr style="background:#f8fafc">
+                            <th style="padding:8px 12px;text-align:left;border-bottom:2px solid #e2e8f0">Produit</th>
+                            <th style="padding:8px 12px;text-align:center;border-bottom:2px solid #e2e8f0">Qté</th>
+                            <th style="padding:8px 12px;text-align:right;border-bottom:2px solid #e2e8f0">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>' . $itemsHtml . '</tbody>
+                    <tfoot>
+                        <tr style="background:#f0fdf4">
+                            <td colspan="2" style="padding:10px 12px;font-weight:700">TOTAL</td>
+                            <td style="padding:10px 12px;font-weight:700;text-align:right;color:#1a6b3a">' . $total . '</td>
+                        </tr>
+                    </tfoot>
+                </table>
+
+                <div style="background:#f0fdf4;border-left:4px solid #1a6b3a;padding:16px;border-radius:0 6px 6px 0;margin:20px 0">
+                    <strong>Prochaine étape :</strong><br>
+                    Vous recevrez les informations de paiement par email sous peu. La commande sera traitée après réception du règlement.
+                </div>
+
+                <p>Des questions ? Répondez directement à cet email ou contactez-nous :</p>
+                <p><strong>' . SITE_EMAIL . '</strong> — <strong>' . SITE_PHONE . '</strong></p>
+
+                <p style="margin-top:24px;color:#64748b;font-size:0.85rem">Merci de votre confiance,<br><strong>L\'équipe HA Stock & Destock</strong></p>
+            </div>
+        </div>';
+
+        sendEmail($clientEmail, $clientSubject, $clientBody);
     }
 
     /**
