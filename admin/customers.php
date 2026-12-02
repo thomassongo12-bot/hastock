@@ -11,6 +11,15 @@ requireAdminAuth();
 
 $customerModel = new Customer();
 $orderModel    = new Order();
+$db            = Database::getInstance();
+
+// Suppression client
+if (isPost() && postData('action') === 'delete') {
+    $cid = (int) postData('customer_id');
+    $db->query('DELETE FROM customers WHERE id = ?', [$cid]);
+    setFlash('success', 'Client supprimé.');
+    redirect('/admin/customers.php');
+}
 
 $viewId = (int) getData('view');
 $search = sanitize(getData('search'));
@@ -113,7 +122,16 @@ $pageTitle = 'Clients - Administration HA Stock';
                             <td><?= (int)$c['total_orders'] ?></td>
                             <td><strong><?= formatPrice($c['total_spent']) ?></strong></td>
                             <td><?= formatDate($c['created_at']) ?></td>
-                            <td><a href="<?= BASE_URL ?>/admin/customers.php?view=<?= $c['id'] ?>" class="btn-icon"><i class="fas fa-eye"></i></a></td>
+                            <td>
+                                <a href="<?= BASE_URL ?>/admin/customers.php?view=<?= $c['id'] ?>" class="btn-icon" title="Voir"><i class="fas fa-eye"></i></a>
+                                <form method="POST" style="display:inline" onsubmit="return confirm('Supprimer ce client ?')">
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="customer_id" value="<?= $c['id'] ?>">
+                                    <button type="submit" class="btn-icon btn-icon-danger" title="Supprimer">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                                    </button>
+                                </form>
+                            </td>
                         </tr>
                         <?php endforeach; ?>
                         <?php if (empty($customers)): ?><tr><td colspan="8" class="text-center text-muted">Aucun client.</td></tr><?php endif; ?>

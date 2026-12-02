@@ -23,6 +23,13 @@ if (isPost()) {
         $status = sanitize(postData('payment_status'));
         $orderModel->updatePaymentStatus($orderId, $status);
         setFlash('success', 'Statut de paiement mis à jour.');
+    } elseif ($action === 'delete') {
+        $db = Database::getInstance();
+        $db->query('DELETE FROM order_items WHERE order_id = ?', [$orderId]);
+        $db->query('DELETE FROM payments   WHERE order_id = ?', [$orderId]);
+        $db->query('DELETE FROM orders     WHERE id = ?',       [$orderId]);
+        setFlash('success', 'Commande supprimée.');
+        redirect('/admin/orders.php');
     }
     redirect('/admin/orders.php');
 }
@@ -217,6 +224,13 @@ $pageTitle = 'Commandes - Administration HA Stock';
                             <td><span class="status-badge <?= orderStatusClass($order['status']) ?>"><?= orderStatusLabel($order['status']) ?></span></td>
                             <td>
                                 <a href="<?= BASE_URL ?>/admin/orders.php?view=<?= $order['id'] ?>" class="btn-icon" title="Détails"><i class="fas fa-eye"></i></a>
+                                <form method="POST" style="display:inline" onsubmit="return confirm('Supprimer la commande <?= e($order['order_number']) ?> ? Cette action est irréversible.')">
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="order_id" value="<?= $order['id'] ?>">
+                                    <button type="submit" class="btn-icon btn-icon-danger" title="Supprimer">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                                    </button>
+                                </form>
                             </td>
                         </tr>
                         <?php endforeach; ?>

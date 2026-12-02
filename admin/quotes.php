@@ -20,8 +20,14 @@ if (isPost()) {
         $response = sanitize(postData('admin_response'));
         $quoteModel->updateStatus($quoteId, $status, $response ?: null);
         setFlash('success', 'Devis mis à jour.');
+    } elseif ($action === 'delete') {
+        $db = Database::getInstance();
+        $db->query('DELETE FROM quote_items WHERE quote_id = ?', [$quoteId]);
+        $db->query('DELETE FROM quotes      WHERE id = ?',       [$quoteId]);
+        setFlash('success', 'Devis supprimé.');
+        redirect('/admin/quotes.php');
     }
-    redirect('/admin/quotes.php' . ($quoteId ? '?view='.$quoteId : ''));
+    redirect('/admin/quotes.php' . ($quoteId && $action !== 'delete' ? '?view='.$quoteId : ''));
 }
 
 $viewId = (int) getData('view');
@@ -130,7 +136,16 @@ $pageTitle = 'Devis - Administration HA Stock';
                             <td><?= e($q['quantity'] ?? '-') ?></td>
                             <td><?= formatDate($q['created_at']) ?></td>
                             <td><span class="status-badge status-<?= e($q['status']) ?>"><?= quoteStatusLabel($q['status']) ?></span></td>
-                            <td><a href="<?= BASE_URL ?>/admin/quotes.php?view=<?= $q['id'] ?>" class="btn-icon"><i class="fas fa-eye"></i></a></td>
+                            <td><a href="<?= BASE_URL ?>/admin/quotes.php?view=<?= $q['id'] ?>" class="btn-icon"><i class="fas fa-eye"></i></a>
+                                <form method="POST" style="display:inline" onsubmit="return confirm('Supprimer ce devis ?')">
+                                    <?= csrfField() ?>
+                                    <input type="hidden" name="action" value="delete">
+                                    <input type="hidden" name="quote_id" value="<?= $q['id'] ?>">
+                                    <button type="submit" class="btn-icon btn-icon-danger" title="Supprimer">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                                    </button>
+                                </form>
+                            </td>
                         </tr>
                         <?php endforeach; ?>
                         <?php if (empty($quotes)): ?><tr><td colspan="7" class="text-center text-muted">Aucun devis.</td></tr><?php endif; ?>
