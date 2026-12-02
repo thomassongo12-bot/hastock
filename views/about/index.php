@@ -240,11 +240,12 @@ require BASE_PATH . '/views/partials/navbar.php';
                     </div>
                 </div>
 
-                <!-- home12.jpg — photo du magasin HA Stock -->
-                <div class="about-intro-img">
-                    <img src="<?= BASE_URL ?>/assets/images/home12.jpg"
-                         alt="Magasin HA Stock & Destock"
-                         loading="lazy">
+                <!-- Logo HA Stock -->
+                <div class="about-intro-img" style="display:flex;align-items:center;justify-content:center;background:#f8fafc;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,0.10);padding:3rem;">
+                    <img src="<?= BASE_URL ?>/assets/images/logo.jpg?v=2"
+                         alt="Logo HA Stock & Destock"
+                         loading="lazy"
+                         style="height:auto;max-height:320px;width:auto;max-width:100%;object-fit:contain;">
                 </div>
 
             </div>
