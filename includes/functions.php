@@ -371,68 +371,20 @@ function metaDescription(string $text, int $length = 160): string
 }
 
 /**
- * Envoie un email via SMTP Hostinger (PHPMailer intégré)
- * Utilise la lib PHPMailer si disponible, sinon SMTP natif via socket
+ * Envoie un email (via PHPMailer ou mail() natif)
  */
 function sendEmail(string $to, string $subject, string $htmlBody, string $textBody = ''): bool
 {
-    // ---- Tentative via PHPMailer (si installé dans /lib/phpmailer/) ----
-    $phpmailerPath = BASE_PATH . '/lib/phpmailer/PHPMailer.php';
-    if (file_exists($phpmailerPath)) {
-        require_once $phpmailerPath;
-        require_once BASE_PATH . '/lib/phpmailer/SMTP.php';
-        require_once BASE_PATH . '/lib/phpmailer/Exception.php';
-
-        try {
-            $mail = new PHPMailer\PHPMailer\PHPMailer(true);
-            $mail->isSMTP();
-            $mail->Host       = SMTP_HOST;
-            $mail->SMTPAuth   = true;
-            $mail->Username   = SMTP_USER;
-            $mail->Password   = SMTP_PASS;
-            $mail->SMTPSecure = PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
-            $mail->Port       = SMTP_PORT;
-            $mail->CharSet    = 'UTF-8';
-
-            $mail->setFrom(SMTP_FROM_EMAIL, SMTP_FROM_NAME);
-            $mail->addAddress($to);
-            $mail->isHTML(true);
-            $mail->Subject = $subject;
-            $mail->Body    = $htmlBody;
-            $mail->AltBody = $textBody ?: strip_tags(str_replace(['<br>', '<br/>', '<br />'], "\n", $htmlBody));
-
-            $mail->send();
-            return true;
-        } catch (Exception $e) {
-            error_log('PHPMailer error: ' . $e->getMessage());
-            return false;
-        }
-    }
-
-    // ---- Fallback : mail() natif avec headers anti-spam ----
-    $boundary = md5(uniqid());
-    $headers  = implode("\r\n", [
+    // Architecture simple compatible SMTP Hostinger
+    // Pour une meilleure implémentation, utiliser PHPMailer
+    $headers = [
         'MIME-Version: 1.0',
-        'Content-Type: multipart/alternative; boundary="' . $boundary . '"',
+        'Content-type: text/html; charset=UTF-8',
         'From: ' . SMTP_FROM_NAME . ' <' . SMTP_FROM_EMAIL . '>',
         'Reply-To: ' . SMTP_FROM_EMAIL,
-        'Return-Path: ' . SMTP_FROM_EMAIL,
-        'X-Mailer: HA-Stock-Mailer/1.0',
-        'X-Priority: 3',
-        'Message-ID: <' . uniqid() . '@' . (defined('BASE_URL') ? parse_url(BASE_URL, PHP_URL_HOST) : 'ha-stock.com') . '>',
-        'Date: ' . date('r'),
-    ]);
-
-    $plain   = $textBody ?: strip_tags(str_replace(['<br>','<br/>','<br />'], "\n", $htmlBody));
-    $message = "--{$boundary}\r\n"
-        . "Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n"
-        . quoted_printable_encode($plain) . "\r\n"
-        . "--{$boundary}\r\n"
-        . "Content-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n"
-        . quoted_printable_encode($htmlBody) . "\r\n"
-        . "--{$boundary}--";
-
-    return mail($to, $subject, $message, $headers);
+        'X-Mailer: PHP/' . phpversion(),
+    ];
+    return mail($to, $subject, $htmlBody, implode("\r\n", $headers));
 }
 
 /**
